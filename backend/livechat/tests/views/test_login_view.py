@@ -3,10 +3,10 @@ import jwt
 from rest_framework.test import APIClient
 from rest_framework import status
 from unittest.mock import patch
-from blog.tests.factories import UserFactory
+from livechat.tests.factories import UserFactory
 
 class TestLoginView:
-    @patch('blog.views.user_view.UserService.login')
+    @patch('livechat.views.user_view.UserService.login')
     def test_login_success_with_cookie(self, mock_login):
         """
         Dado: Credenciais válidas

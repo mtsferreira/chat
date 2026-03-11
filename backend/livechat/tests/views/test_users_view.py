@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 @pytest.mark.django_db
 class TestUsersView:
-	@patch('blog.views.user_view.UserService.list_users')
+	@patch('livechat.views.user_view.UserService.list_users')
 	def test_list_users_returned(self, mock_users):
 		"""
         Dado: Usuários retornados

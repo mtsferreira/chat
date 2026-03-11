@@ -1,4 +1,4 @@
-from blog.models import User
+from livechat.models import User
 from .utils import DynamicFieldsModelSerializer
 
 

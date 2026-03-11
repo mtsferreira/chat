@@ -42,7 +42,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'rest_framework',
     'channels',
-    'blog'
+    'livechat'
 ]
 
 MIDDLEWARE = [
@@ -55,7 +55,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 
-	'blog.middleware.JWTTokenMiddleware',
+	'livechat.middleware.JWTTokenMiddleware',
 ]
 
 CORS_ALLOW_ALL_ORIGINS = True

@@ -1,4 +1,4 @@
-from blog.models import Message, User
+from livechat.models import Message, User
 
 class ChatService:
     @staticmethod

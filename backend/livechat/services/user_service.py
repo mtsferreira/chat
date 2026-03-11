@@ -1,6 +1,6 @@
 from ..services.jwt_service import JWTService
-from blog.models.models import User
-from blog.services.password_service import PasswordService
+from livechat.models.models import User
+from livechat.services.password_service import PasswordService
 from rest_framework.exceptions import NotFound, AuthenticationFailed
 
 

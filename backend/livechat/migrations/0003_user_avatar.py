@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('blog', '0002_message_delete_post'),
+        ('livechat', '0002_message_delete_post'),
     ]
 
     operations = [

@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 
-from blog.services.chat_service import ChatService
+from livechat.services.chat_service import ChatService
 
 class ChatHistoryView(APIView):
     def get(self, request, room_name):

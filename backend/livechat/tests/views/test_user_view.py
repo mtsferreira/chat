@@ -4,7 +4,7 @@ from unittest.mock import patch
 from unittest.mock import MagicMock
 
 class TestUserView:
-	@patch('blog.views.user_view.UserService.get_user')
+	@patch('livechat.views.user_view.UserService.get_user')
 	def test_get_single_user(self, mock_user):
 		"""
         Dado: Credenciais válidas
@@ -36,7 +36,7 @@ class TestUserView:
 			'avatar': '/media/avatars/matiutiu.png'
 		}
 
-	@patch('blog.views.user_view.UserService.get_user')
+	@patch('livechat.views.user_view.UserService.get_user')
 	def test_get_single_user_not_found(self, mock_user):
 		"""
         Dado: Credenciais inválidas
@@ -51,7 +51,7 @@ class TestUserView:
 		assert response.status_code == status.HTTP_404_NOT_FOUND
 		assert response.data == {"error": "Senha inválida."}
 
-	@patch('blog.views.user_view.UserService.create_user')
+	@patch('livechat.views.user_view.UserService.create_user')
 	def test_create_user(self,mock_create):
 		"""
         Dado: Dados de criação do usuário
@@ -78,7 +78,7 @@ class TestUserView:
 		
 		mock_create.assert_called_once()
 
-	@patch('blog.views.user_view.UserService.create_user')
+	@patch('livechat.views.user_view.UserService.create_user')
 	def teste_create_user_with_email_duplicated(self,mock_create):
 		"""
         Dado: Dados de criação do usuário com email que já existe
@@ -103,7 +103,7 @@ class TestUserView:
 		
 		mock_create.assert_called_once()
 
-	@patch('blog.views.user_view.UserService.create_user')
+	@patch('livechat.views.user_view.UserService.create_user')
 	def teste_create_user_with_invalid_data(self,mock_create):
 		"""
         Dado: Dados de criação sem mandar email

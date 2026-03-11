@@ -2,8 +2,8 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 
-from blog.services.user_service import UserService
-from blog.serializer.user_serializer import UserSerializer
+from livechat.services.user_service import UserService
+from livechat.serializer.user_serializer import UserSerializer
 
 
 class LoginView(APIView):

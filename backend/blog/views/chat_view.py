@@ -18,15 +18,11 @@ class ChatHistoryView(APIView):
         return Response(data, status=status.HTTP_200_OK)
 
 
-# blog/views.py
-
 class ChatHistoryView(APIView):
     def get(self, request, room_name):
         try:
-            # Busca as mensagens via Service
             messages = ChatService.get_messages_by_room(room_name)
             
-            # Formata a resposta para o frontend
             data = [
                 {
                     "message": msg.content,

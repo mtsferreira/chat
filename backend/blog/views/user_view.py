@@ -10,13 +10,17 @@ class LoginView(APIView):
     def post(self, request):
         email = request.data.get("email")
         password = request.data.get("password")
-
         try:
-            UserService.login(email, password)
-            return Response({}, status=status.HTTP_200_OK)
-        
+            auth_login = UserService.login(email, password)
+            response = Response({}, status=status.HTTP_200_OK)
+
+            max_age = 3600
+
+            response.set_cookie( key='jwt', value=auth_login['token'], max_age=max_age, httponly=True, secure=False, samesite='Lax')
+
+            return response
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": str(e)}, status=status.HTTP_401_UNAUTHORIZED)
 
 
 class UserView(APIView):
@@ -45,7 +49,7 @@ class UserView(APIView):
 			
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
         
 
 class UsersView(APIView):

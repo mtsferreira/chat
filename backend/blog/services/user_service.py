@@ -1,3 +1,4 @@
+from ..services.jwt_service import JWTService
 from blog.models.models import User
 from blog.services.password_service import PasswordService
 from rest_framework.exceptions import NotFound, AuthenticationFailed
@@ -17,10 +18,29 @@ class UserService:
         if not is_valid:
             raise Exception("Senha inválida")
 
-        return user
+        payload = {
+			"name": user.name,
+			"email": user.email
+		}
+
+        token = JWTService.generate_token(payload)
+
+        login_result = {
+            "name": user.name,
+			"email": user.email,
+            "token": token
+        }
+
+        return login_result
 
     @staticmethod
     def create_user(name, email, password, avatar=None):
+        if not name or not email or not password:
+            raise ValueError("Usuário já existe.")	
+            
+        if User.objects.filter(email=email).exists():
+            raise ValueError("Usuário já existe.")
+
         try:
             hashed_password = PasswordService.encode(password)
 

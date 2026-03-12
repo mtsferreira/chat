@@ -3,8 +3,15 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from livechat.services.user_service import UserService
+from livechat.services.jwt_service import JWTService
 from livechat.serializer.user_serializer import UserSerializer
 
+class LogoutView(APIView):
+    def post(self, request):
+        response = Response({"message": "Logout realizado com sucesso."}, status=status.HTTP_200_OK)
+        response.delete_cookie("access_token", samesite="Lax")
+        response.delete_cookie("refresh_token", samesite="Lax")
+        return response
 
 class LoginView(APIView):
 	def post(self, request):
@@ -59,6 +66,31 @@ class UserView(APIView):
 		except Exception as e:
 			return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
+	def patch(self, request, pk=None):	
+		user_id = pk
+		if not user_id:
+			return Response({"error": "O ID do usuário na URL é obrigatório."}, status=status.HTTP_400_BAD_REQUEST)
+		name = request.data.get("name")
+		email = request.data.get("email")
+		password = request.data.get("password")
+		avatar = request.FILES.get("avatar")
+		
+		try:
+			updated_user = UserService.update_user(
+				user_id=user_id,
+				name=name if name else None,
+				email=email if email else None,
+				password=password if password else None,
+				avatar=avatar if avatar else None
+			)
+			serializer = UserSerializer(updated_user)
+			return Response(serializer.data, status=status.HTTP_200_OK)
+			
+		except ValueError as ve:
+			return Response({"error": str(ve)}, status=status.HTTP_400_BAD_REQUEST)
+		except Exception as e:
+			return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
 
 	def get(self, request):
 		email = request.query_params.get("email")
@@ -85,9 +117,15 @@ class UsersView(APIView):
 
 class RefreshTokenView(APIView):
     def post(self, request):
-        try:
-            refresh_token = request.COOKIES.get('refresh_token')
+        refresh_token = request.COOKIES.get('refresh_token')
 
+        if not refresh_token:
+            return Response(
+                {"error": "Refresh token ausente.", "code": "refresh_expired"},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
+        try:
             new_access_token = UserService.refresh_access_token(refresh_token)
 
             response = Response({"message": "Token renovado com sucesso."}, status=status.HTTP_200_OK)
@@ -103,4 +141,8 @@ class RefreshTokenView(APIView):
             return response
 
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_401_UNAUTHORIZED)
+            # Refresh token inválido ou expirado -> desloga o usuário
+            return Response(
+                {"error": str(e), "code": "refresh_expired"},
+                status=status.HTTP_401_UNAUTHORIZED
+            )

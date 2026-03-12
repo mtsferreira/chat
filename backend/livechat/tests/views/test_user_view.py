@@ -127,3 +127,36 @@ class TestUserView:
 		assert response.data == {"error": "Dados inválidos."}
 		
 		mock_create.assert_called_once()
+
+	@patch('livechat.views.user_view.JWTService.decode_token')
+	@patch('livechat.views.user_view.UserService.update_user')
+	def test_update_user_success(self, mock_update, mock_decode):
+		"""
+		Dado: Token válido, ID do usuário e novos dados
+		Quando: fazemos PATCH /chat/user/
+		Então: retorna 200 + dados atualizados
+		"""
+		mock_decode.return_value = {'success': True, 'payload': {'email': 'old@email.com'}}
+		
+		mock_user = MagicMock()
+		mock_user.id = 1
+		mock_user.name = "Novo Nome"
+		mock_user.email = "novo@email.com"
+		mock_user.created_at = "2023-01-01T00:00:00Z"
+		mock_user.avatar = None
+		mock_update.return_value = mock_user
+
+		client = APIClient()
+		client.cookies['access_token'] = 'token_auth'
+
+		payload = {
+			"name": "Novo Nome",
+			"email": "novo@email.com"
+		}
+
+		response = client.patch('/chat/user/1/', payload, format='multipart')
+
+		assert response.status_code == status.HTTP_200_OK
+		assert response.data['name'] == "Novo Nome"
+		# Note que payload de multipart parseia inteiros como string
+		mock_update.assert_called_once_with(user_id=1, name='Novo Nome', email='novo@email.com', password=None, avatar=None)

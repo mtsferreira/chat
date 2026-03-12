@@ -38,9 +38,9 @@ class TestLoginService:
         # Garante que gerou o token de acesso (primeira chamada)
         mock_jwt.assert_any_call({
             "name": "Mateus",
-            "email": "mat@gmail.com",''
+            "email": "mat@gmail.com",
             "type": "access"
-        }, expires_delta=timedelta(minutes=15))
+        }, expires_delta=timedelta(minutes=5))
 
     @patch('livechat.models.models.User.objects.get')
     @patch('livechat.services.password_service.PasswordService.verify')

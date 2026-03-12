@@ -30,8 +30,8 @@ class UserService:
 			"type": "refresh"
 		}
 
-		access_token = JWTService.generate_token(access_payload, expires_delta=timedelta(minutes=15))
-		refresh_token = JWTService.generate_token(refresh_payload, expires_delta=timedelta(days=7))
+		access_token = JWTService.generate_token(access_payload, expires_delta=timedelta(minutes=5))
+		refresh_token = JWTService.generate_token(refresh_payload, expires_delta=timedelta(hours=1))
 
 		return {
 			"name": user.name,
@@ -61,6 +61,30 @@ class UserService:
 			return True
 		except Exception:
 			raise Exception("Erro ao criar usuário.")
+			
+	@staticmethod
+	def update_user(user_id, name=None, email=None, password=None, avatar=None):
+		try:
+			user = User.objects.get(id=user_id)
+		except User.DoesNotExist:
+			raise Exception("Usuário não encontrado.")
+
+		if email and email != user.email:
+			if User.objects.filter(email=email).exists():
+				raise ValueError("Este e-mail já está em uso.")
+			user.email = email
+
+		if name:
+			user.name = name
+			
+		if password:
+			user.password = PasswordService.encode(password)
+			
+		if avatar:
+			user.avatar = avatar
+
+		user.save()
+		return user
 		
 	@staticmethod
 	def get_user(email: str, password: str):

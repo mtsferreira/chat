@@ -94,3 +94,31 @@ class TestUserService:
 		
 		assert "são obrigatórios" in str(excinfo.value)
 		mock_create.assert_not_called()
+
+	@patch('livechat.services.user_service.PasswordService.encode')
+	def test_update_user_success(self, mock_encode):
+		"""
+		Dado: Dados de atualização válidos para um usuário existente
+		Quando: Chamamos o Service update_user
+		Então: O usuário é atualizado e retornado
+		"""
+		user = UserFactory.create(id=1, name='old', email='old@gmail.com')
+		mock_encode.return_value = "nova_senha_hash"
+
+		result = UserService.update_user(
+			user_id=1,
+			name="new name",
+			email="new@gmail.com",
+			password="new_password"
+		)
+
+		assert result.name == "new name"
+		assert result.email == "new@gmail.com"
+		assert result.password == "nova_senha_hash"
+		
+		user.refresh_from_db()
+		assert user.name == "new name"
+		assert user.email == "new@gmail.com"
+		assert user.password == "nova_senha_hash"
+		
+		mock_encode.assert_called_once_with("new_password")

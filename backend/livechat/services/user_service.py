@@ -36,7 +36,7 @@ class UserService:
     @staticmethod
     def create_user(name, email, password, avatar=None):
         if not name or not email or not password:
-            raise ValueError("Usuário já existe.")	
+            raise ValueError("Nome, e-mail e senha são obrigatórios.")	
             
         if User.objects.filter(email=email).exists():
             raise ValueError("Usuário já existe.")
@@ -53,7 +53,7 @@ class UserService:
 
             return True
         except Exception:
-            raise Exception("Erro ao criar usuário.")
+        	raise Exception("Erro ao criar usuário.")
         
     @staticmethod
     def get_user(email: str, password: str):

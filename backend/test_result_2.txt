@@ -1,0 +1,43 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.11.0, pytest-9.0.2, pluggy-1.6.0 -- C:\Users\Mateus\Documents\livechat\backend\venv\Scripts\python.exe
+cachedir: .pytest_cache
+django: version: 5.2.11, settings: config.settings (from ini)
+rootdir: C:\Users\Mateus\Documents\livechat\backend
+configfile: pytest.ini
+plugins: Faker-40.8.0, django-4.12.0
+collecting ... collected 1 item
+
+livechat/tests/views/test_refresh_view.py::TestRefreshView::test_refresh_token_success FAILED [100%]
+
+================================== FAILURES ===================================
+_________________ TestRefreshView.test_refresh_token_success __________________
+
+self = <livechat.tests.views.test_refresh_view.TestRefreshView object at 0x0000026EE9259210>
+mock_refresh = <MagicMock name='refresh_access_token' id='2675383645712'>
+
+    @patch('livechat.views.user_view.UserService.refresh_access_token')
+    def test_refresh_token_success(self, mock_refresh):
+        mock_refresh.return_value = "novo_access_token_fake"
+    
+        # Use o APIClient padrÒo
+        client = APIClient()
+    
+        # Garante que nÒo trave em redirecionamentos ou CSRF
+        client.cookies['refresh_token'] = 'token_refresh_valido'
+    
+        # ACT - Verifique se a URL termina com / ou nÒo conforme seu urls.py
+        response = client.post('/chat/user/refresh/', format='json')
+    
+        # Se o erro 'AttributeError' aparecer aqui, Ú porque o status nÒo Ú 200.
+        # Vamos checar o status primeiro:
+>       assert response.status_code == status.HTTP_200_OK
+E       assert 404 == 200
+E        +  where 404 = <HttpResponseNotFound status_code=404, "text/html; charset=utf-8">.status_code
+E        +  and   200 = status.HTTP_200_OK
+
+livechat\tests\views\test_refresh_view.py:21: AssertionError
+------------------------------ Captured log call ------------------------------
+WARNING  django.request:log.py:253 Not Found: /chat/user/refresh/
+=========================== short test summary info ===========================
+FAILED livechat/tests/views/test_refresh_view.py::TestRefreshView::test_refresh_token_success
+============================== 1 failed in 0.53s ==============================

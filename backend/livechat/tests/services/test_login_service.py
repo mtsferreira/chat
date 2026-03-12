@@ -1,5 +1,6 @@
 import pytest
 from unittest.mock import patch, MagicMock
+from datetime import timedelta
 from livechat.services.user_service import UserService
 
 class TestLoginService:
@@ -24,20 +25,22 @@ class TestLoginService:
         mock_password.return_value = True
 
         # 3. Mock do Token
-        mock_jwt.return_value = "token_fake_xyz"
+        mock_jwt.side_effect = ["token_access", "token_refresh"]
 
         # Execução
         result = UserService.login(email="mat@gmail.com", password="123")
 
         # Asserts
         assert result["name"] == "Mateus"
-        assert result["token"] == "token_fake_xyz"
+        assert result["access"] == "token_access"
+        assert result["refresh"] == "token_refresh"
         
-        # Garante que o gerador de token recebeu os dados certos
-        mock_jwt.assert_called_once_with({
+        # Garante que gerou o token de acesso (primeira chamada)
+        mock_jwt.assert_any_call({
             "name": "Mateus",
-            "email": "mat@gmail.com"
-        })
+            "email": "mat@gmail.com",''
+            "type": "access"
+        }, expires_delta=timedelta(minutes=15))
 
     @patch('livechat.models.models.User.objects.get')
     @patch('livechat.services.password_service.PasswordService.verify')

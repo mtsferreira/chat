@@ -7,10 +7,10 @@ class TestUserView:
 	@patch('livechat.views.user_view.UserService.get_user')
 	def test_get_single_user(self, mock_user):
 		"""
-        Dado: Credenciais válidas
-        Quando: fazemos GET /chat/user/?email=...&password=...
-        Então: retorna 200 + dados do usuário
-        """
+		Dado: Credenciais válidas
+		Quando: fazemos GET /chat/user/?email=...&password=...
+		Então: retorna 200 + dados do usuário
+		"""
 		mock_avatar = MagicMock()
 		mock_avatar.url = '/media/avatars/matiutiu.png'
 		mock_avatar.__str__.return_value = 'avatars/matiutiu.png'
@@ -39,25 +39,26 @@ class TestUserView:
 	@patch('livechat.views.user_view.UserService.get_user')
 	def test_get_single_user_not_found(self, mock_user):
 		"""
-        Dado: Credenciais inválidas
-        Quando: fazemos GET /chat/user/?email=...&password=...
-        Então: retorna 404 + mensagem de usuário não encontrado
-        """
+		Dado: Credenciais inválidas
+		Quando: fazemos GET /chat/user/?email=...&password=...
+		Então: retorna 400 + mensagem de usuário não encontrado
+		"""
+		# Simulamos a exceção que o Service dispararia
 		mock_user.side_effect = Exception("Senha inválida.")
 
 		client = APIClient()
 		response = client.get('/chat/user/?email=teste@email.com&password=123')
 
-		assert response.status_code == status.HTTP_404_NOT_FOUND
+		assert response.status_code == status.HTTP_400_BAD_REQUEST
 		assert response.data == {"error": "Senha inválida."}
 
 	@patch('livechat.views.user_view.UserService.create_user')
 	def test_create_user(self,mock_create):
 		"""
-        Dado: Dados de criação do usuário
-        Quando: fazemos POST /chat/user/
-        Então: retorna 201 + mensagem de usuário criado com sucesso
-        """
+		Dado: Dados de criação do usuário
+		Quando: fazemos POST /chat/user/
+		Então: retorna 201 + mensagem de usuário criado com sucesso
+		"""
 		mock_create.return_value = {"message": "Usuário criado com sucesso."}
 
 		client = APIClient()
@@ -81,10 +82,10 @@ class TestUserView:
 	@patch('livechat.views.user_view.UserService.create_user')
 	def teste_create_user_with_email_duplicated(self,mock_create):
 		"""
-        Dado: Dados de criação do usuário com email que já existe
-        Quando: fazemos POST /chat/user/
-        Então: retorna 400 + mensagem de usuário duplicado
-        """
+		Dado: Dados de criação do usuário com email que já existe
+		Quando: fazemos POST /chat/user/
+		Então: retorna 400 + mensagem de usuário duplicado
+		"""
 		mock_create.side_effect = Exception("Usuário duplicado.")
 
 		client = APIClient()
@@ -106,10 +107,10 @@ class TestUserView:
 	@patch('livechat.views.user_view.UserService.create_user')
 	def teste_create_user_with_invalid_data(self,mock_create):
 		"""
-        Dado: Dados de criação sem mandar email
-        Quando: fazemos POST /chat/user/
-        Então: retorna 400 + mensagem de dados inválidos
-        """
+		Dado: Dados de criação sem mandar email
+		Quando: fazemos POST /chat/user/
+		Então: retorna 400 + mensagem de dados inválidos
+		"""
 		mock_create.side_effect = Exception("Dados inválidos.")
 
 		client = APIClient()

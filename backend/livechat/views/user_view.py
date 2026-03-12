@@ -10,15 +10,36 @@ class LoginView(APIView):
 	def post(self, request):
 		email = request.data.get("email")
 		password = request.data.get("password")
+		
 		try:
 			auth_login = UserService.login(email, password)
-			response = Response({}, status=status.HTTP_200_OK)
+			
+			response = Response({
+				"message": "Login realizado com sucesso",
+			}, status=status.HTTP_200_OK)
 
-			max_age = 3600
+			# Cookie do Access Token (15 minutos)
+			response.set_cookie(
+				key='access_token', 
+				value=auth_login['access'], 
+				max_age=900, # 15 min em segundos
+				httponly=True, 
+				secure=False,
+				samesite='Lax'
+			)
 
-			response.set_cookie( key='jwt', value=auth_login['token'], max_age=max_age, httponly=True, secure=False, samesite='Lax')
+			# Cookie do Refresh Token (1 hora)
+			response.set_cookie(
+				key='refresh_token', 
+				value=auth_login['refresh'], 
+				max_age=3600, # 1 hora em segundos
+				httponly=True, 
+				secure=False, 
+				samesite='Lax'
+			)
 
 			return response
+			
 		except Exception as e:
 			return Response({"error": str(e)}, status=status.HTTP_401_UNAUTHORIZED)
 
@@ -53,7 +74,6 @@ class UserView(APIView):
 		
 
 class UsersView(APIView):
-
 	def get(self, request):
 		try:
 			users = UserService.list_users()
@@ -61,3 +81,26 @@ class UsersView(APIView):
 			return Response(serializer.data, status=status.HTTP_200_OK)
 		except Exception as e:
 			return Response({"error": "Erro ao listar usuários.", "details": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class RefreshTokenView(APIView):
+    def post(self, request):
+        try:
+            refresh_token = request.COOKIES.get('refresh_token')
+
+            new_access_token = UserService.refresh_access_token(refresh_token)
+
+            response = Response({"message": "Token renovado com sucesso."}, status=status.HTTP_200_OK)
+            response.set_cookie(
+                key='access_token',
+                value=new_access_token,
+                max_age=900, # 15 minutos
+                httponly=True,
+                secure=False,
+                samesite='Lax'
+            )
+
+            return response
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_401_UNAUTHORIZED)

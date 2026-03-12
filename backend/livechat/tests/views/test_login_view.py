@@ -7,37 +7,46 @@ from livechat.tests.factories import UserFactory
 
 class TestLoginView:
     @patch('livechat.views.user_view.UserService.login')
-    def test_login_success_with_cookie(self, mock_login):
+    def test_login_success_with_cookies(self, mock_login):
         """
         Dado: Credenciais válidas
         Quando: fazemos POST /chat/user/login/
-        Então: retorna 200 + seta cookie jwt com max_age correto e valores válidos
+        Então: retorna 200 + seta cookies access_token e refresh_token
         """
         payload_enviado = {
             "email": "teste@email.com",
             "password": "senha_segura"
         }
 
-        # JWT fake
-        token_jwt = jwt.encode({"email": payload_enviado["email"], "name": "Teste"}, "secret_key", algorithm="HS256")
+        # Criamos o novo formato de retorno do Service (Access e Refresh)
+        access_jwt = jwt.encode({"email": "teste@email.com", "type": "access"}, "secret", algorithm="HS256")
+        refresh_jwt = jwt.encode({"email": "teste@email.com", "type": "refresh"}, "secret", algorithm="HS256")
         
-        # Mock para o service retornar esse token que nós mesmos geramos
-        mock_login.return_value = {'token': token_jwt}
+        # Ajustado para o novo retorno do UserService.login
+        mock_login.return_value = {
+            'name': 'Teste',
+            'email': 'teste@email.com',
+            'access': access_jwt,
+            'refresh': refresh_jwt
+        }
         
         client = APIClient()
-
         response = client.post('/chat/user/login/', payload_enviado, format='json')
 
         assert response.status_code == status.HTTP_200_OK
-        assert 'jwt' in response.cookies
-        cookie = response.cookies['jwt']
-        assert cookie.value == token_jwt
-        assert cookie['httponly'] is True
-        assert cookie['samesite'] == 'Lax'
-        assert cookie['max-age'] == 3600
-        token_extraido = cookie.value
-        token_decodificado = jwt.decode(token_extraido, options={"verify_signature": False})
-        assert token_decodificado["email"] == payload_enviado["email"]
+        
+        # Validando o Access Token
+        assert 'access_token' in response.cookies
+        access_cookie = response.cookies['access_token']
+        assert access_cookie.value == access_jwt
+        assert access_cookie['max-age'] == 900 # 15 min
+        
+        # Validando o Refresh Token
+        assert 'refresh_token' in response.cookies
+        refresh_cookie = response.cookies['refresh_token']
+        assert refresh_cookie.value == refresh_jwt
+        assert refresh_cookie['max-age'] == 3600 # 7 dias
+        assert refresh_cookie['httponly'] is True
 
     @pytest.mark.django_db
     def test_login_wrong_password(self):

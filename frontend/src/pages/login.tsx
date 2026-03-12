@@ -41,22 +41,25 @@ export default function Login() {
 		setLoading(true)
 
 		try {
+			// Faz o login (back seta os cookies access e refresh)
 			await api.post("/chat/user/login/", { email, password })
 
+			// Busca os dados do usuário após o login (cookies já estão setados)
 			const response = await api.get("/chat/user/", {
 				params: { email, password },
 			})
 
 			setUser(response.data)
+			// Salva apenas dados não sensíveis no localStorage
 			localStorage.setItem("user", JSON.stringify(response.data))
-			localStorage.setItem("email", email)
-			localStorage.setItem("password", password)
 
 			router.push("/chat")
 		} catch (err) {
 			if (axios.isAxiosError(err)) {
 				setError(
-					err.response?.data?.detail || "Email ou senha inválidos",
+					err.response?.data?.error ||
+						err.response?.data?.detail ||
+						"Email ou senha inválidos",
 				)
 			} else {
 				setError("Erro inesperado")
@@ -86,7 +89,7 @@ export default function Login() {
 				formData.append("avatar", regAvatar)
 			}
 
-			await axios.post("http://127.0.0.1:8000/chat/user/", formData, {
+			await axios.post("http://localhost:8000/chat/user/", formData, {
 				headers: { "Content-Type": "multipart/form-data" },
 			})
 

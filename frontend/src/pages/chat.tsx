@@ -1,7 +1,8 @@
 import { useEffect, useState, useContext, useRef } from "react"
-import axios from "axios"
 import { AuthContext } from "@/context/AuthContext"
+import { api } from "@/services/api"
 import Navbar from "@/components/Navbar"
+import { useRouter } from "next/router"
 
 type ChatUser = {
 	id: number
@@ -42,6 +43,7 @@ function getAvatarColor(name: string) {
 
 export default function Chat() {
 	const context = useContext(AuthContext)
+	const router = useRouter()
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState("")
 
@@ -55,39 +57,24 @@ export default function Chat() {
 	const inputRef = useRef<HTMLInputElement>(null)
 
 	if (!context) return null
-	const { user, setUser } = context
+	const { user, isAuthLoading } = context
 
 	useEffect(() => {
-		const email = localStorage.getItem("email")
-		const password = localStorage.getItem("password")
-
 		const init = async () => {
+			if (isAuthLoading) return // Não redireciona enquanto está lendo o storage
+
 			try {
-				let currentUser = user
-
-				if (!currentUser && email && password) {
-					const response = await axios.get(
-						"http://127.0.0.1:8000/chat/user/",
-						{
-							params: { email, password },
-						},
-					)
-					currentUser = response.data
-					setUser(currentUser)
-				}
-
-				if (!currentUser) {
-					setError("Faça login para continuar")
-					setLoading(false)
+				if (!user) {
+					// Usuário não está no contexto — redireciona para login
+					router.push("/login")
 					return
 				}
 
-				const usersResponse = await axios.get(
-					"http://127.0.0.1:8000/chat/users/",
-				)
+				// Busca lista de usuários usando o client api (envia cookies automaticamente)
+				const usersResponse = await api.get("/chat/users/")
 				setUsers(
 					usersResponse.data.filter(
-						(u: ChatUser) => u.id !== currentUser?.id,
+						(u: ChatUser) => u.id !== user?.id,
 					),
 				)
 			} catch {
@@ -98,7 +85,7 @@ export default function Chat() {
 		}
 
 		init()
-	}, [user, setUser])
+	}, [user, router, isAuthLoading])
 
 	useEffect(() => {
 		// 1. Bloqueio: Só executa se houver chat ativo e usuário logado
@@ -116,10 +103,9 @@ export default function Chat() {
 		// 4. Função para carregar histórico e abrir conexão
 		const startChat = async () => {
 			try {
-				// Parte A: Buscar Histórico no Banco
-				// Note que usei o padrão de URL que o Django espera
-				const historyRes = await axios.get(
-					`http://127.0.0.1:8000/chat/history/chat_${roomName}/`,
+				// Parte A: Buscar Histórico usando o client api (com cookies)
+				const historyRes = await api.get(
+					`/chat/history/chat_${roomName}/`,
 				)
 
 				const formattedHistory = historyRes.data.map((m: any) => ({
@@ -131,7 +117,7 @@ export default function Chat() {
 
 				// Parte B: Iniciar WebSocket para novas mensagens
 				const ws = new WebSocket(
-					`ws://127.0.0.1:8000/ws/chat/${roomName}/`,
+					`ws://localhost:8000/ws/chat/${roomName}/`,
 				)
 
 				ws.onmessage = (event) => {
@@ -412,7 +398,7 @@ export default function Chat() {
 									>
 										{u.avatar ? (
 											<img
-												src={`http://127.0.0.1:8000${u.avatar}`}
+												src={`http://localhost:8000${u.avatar}`}
 												alt={u.name}
 												style={{
 													width: "40px",
@@ -543,7 +529,7 @@ export default function Chat() {
 
 								{activeChat.avatar ? (
 									<img
-										src={`http://127.0.0.1:8000${activeChat.avatar}`}
+										src={`http://localhost:8000${activeChat.avatar}`}
 										alt={activeChat.name}
 										style={{
 											width: "38px",

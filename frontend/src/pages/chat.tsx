@@ -56,6 +56,11 @@ export default function Chat() {
 	const messagesEndRef = useRef<HTMLDivElement>(null)
 	const inputRef = useRef<HTMLInputElement>(null)
 
+	const [notifications, setNotifications] = useState<any[]>([])
+	const [showNotificationPopup, setShowNotificationPopup] = useState<any | null>(null)
+	const notifSocketRef = useRef<WebSocket | null>(null)
+	const activeChatRef = useRef<ChatUser | null>(null)
+
 	if (!context) return null
 	const { user, isAuthLoading } = context
 
@@ -86,6 +91,34 @@ export default function Chat() {
 
 		init()
 	}, [user, router, isAuthLoading])
+
+	useEffect(() => {
+		activeChatRef.current = activeChat
+	}, [activeChat])
+
+	useEffect(() => {
+		if (!user) return
+
+		const ws = new WebSocket(`ws://localhost:8000/ws/notifications/${user.id}/`)
+
+		ws.onmessage = (event) => {
+			const data = JSON.parse(event.data)
+			if (data.type === "notification") {
+				const isCurrentChat = activeChatRef.current?.id === data.sender_id
+				if (!isCurrentChat) {
+					setShowNotificationPopup(data)
+					setNotifications(prev => [...prev.filter(n => n.sender_id !== data.sender_id), data])
+					setTimeout(() => setShowNotificationPopup(null), 5000)
+				}
+			}
+		}
+
+		notifSocketRef.current = ws
+
+		return () => {
+			ws.close()
+		}
+	}, [user])
 
 	useEffect(() => {
 		// 1. Bloqueio: Só executa se houver chat ativo e usuário logado
@@ -184,6 +217,8 @@ export default function Chat() {
 	const handleChatSelect = (u: ChatUser) => {
 		setActiveChat(u)
 		setSidebarOpen(false)
+		setShowNotificationPopup(null)
+		setNotifications(prev => prev.filter(n => n.sender_id !== u.id))
 	}
 
 	if (loading)
@@ -251,6 +286,40 @@ export default function Chat() {
 		>
 			<Navbar />
 
+			{showNotificationPopup && (
+				<div 
+					className="notification-popup"
+					onClick={() => {
+						const u = users.find(u => u.id === showNotificationPopup.sender_id)
+						if (u) handleChatSelect(u)
+					}}
+					style={{
+						position: 'fixed',
+						bottom: '24px',
+						right: '24px',
+						background: 'rgba(26,26,38,0.95)',
+						border: '1px solid #6366f1',
+						boxShadow: '0 8px 32px rgba(99,102,241,0.2)',
+						padding: '16px',
+						borderRadius: '12px',
+						cursor: 'pointer',
+						zIndex: 9999,
+						display: 'flex',
+						alignItems: 'center',
+						gap: '12px',
+						color: 'white'
+					}}
+				>
+					<div style={{ background: '#6366f1', color: 'white', width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+						🔔
+					</div>
+					<div>
+						<p style={{ margin: 0, fontSize: '14px', fontWeight: 'bold' }}>Nova mensagem</p>
+						<p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>{showNotificationPopup.content}</p>
+					</div>
+				</div>
+			)}
+
 			<div
 				style={{
 					flex: 1,
@@ -305,16 +374,23 @@ export default function Chat() {
 						}}
 					>
 						<div>
-							<h2
-								style={{
-									color: "var(--text-primary)",
-									fontWeight: "700",
-									fontSize: "16px",
-									margin: 0,
-								}}
-							>
-								Conversas
-							</h2>
+							<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+								<h2
+									style={{
+										color: "var(--text-primary)",
+										fontWeight: "700",
+										fontSize: "16px",
+										margin: 0,
+									}}
+								>
+									Conversas
+								</h2>
+								{notifications.length > 0 && (
+									<div style={{ background: '#ef4444', color: 'white', fontSize: '10px', borderRadius: '10px', padding: '2px 6px', fontWeight: 'bold' }}>
+										{notifications.length}
+									</div>
+								)}
+							</div>
 							<p
 								style={{
 									color: "var(--text-muted)",
@@ -330,8 +406,8 @@ export default function Chat() {
 							style={{
 								width: "32px",
 								height: "32px",
-								background: "rgba(99,102,241,0.1)",
-								border: "1px solid rgba(99,102,241,0.2)",
+								background: notifications.length > 0 ? "rgba(239,68,68,0.1)" : "rgba(99,102,241,0.1)",
+								border: notifications.length > 0 ? "1px solid rgba(239,68,68,0.2)" : "1px solid rgba(99,102,241,0.2)",
 								borderRadius: "8px",
 								display: "flex",
 								alignItems: "center",
@@ -340,11 +416,10 @@ export default function Chat() {
 						>
 							<svg
 								viewBox="0 0 20 20"
-								fill="#6366f1"
+								fill={notifications.length > 0 ? "#ef4444" : "#6366f1"}
 								style={{ width: "16px", height: "16px" }}
 							>
-								<path d="M2 5a2 2 0 012-2h7a2 2 0 012 2v4a2 2 0 01-2 2H9l-3 3v-3H4a2 2 0 01-2-2V5z" />
-								<path d="M15 7v2a4 4 0 01-4 4H9.828l-1.766 1.767c.28.149.599.233.938.233h2l3 3v-3h2a2 2 0 002-2V9a2 2 0 00-2-2h-1z" />
+								<path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" />
 							</svg>
 						</div>
 					</div>
@@ -365,6 +440,7 @@ export default function Chat() {
 						) : (
 							users.map((u) => {
 								const isActive = activeChat?.id === u.id
+								const userNotifs = notifications.filter(n => n.sender_id === u.id).length
 								return (
 									<div
 										key={u.id}
@@ -434,21 +510,28 @@ export default function Chat() {
 											</div>
 										)}
 										<div style={{ flex: 1, minWidth: 0 }}>
-											<p
-												style={{
-													color: isActive
-														? "#818cf8"
-														: "var(--text-primary)",
-													fontWeight: "600",
-													fontSize: "14px",
-													margin: 0,
-													whiteSpace: "nowrap",
-													overflow: "hidden",
-													textOverflow: "ellipsis",
-												}}
-											>
-												{u.name}
-											</p>
+											<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+												<p
+													style={{
+														color: isActive
+															? "#818cf8"
+															: "var(--text-primary)",
+														fontWeight: "600",
+														fontSize: "14px",
+														margin: 0,
+														whiteSpace: "nowrap",
+														overflow: "hidden",
+														textOverflow: "ellipsis",
+													}}
+												>
+													{u.name}
+												</p>
+												{userNotifs > 0 && (
+													<div style={{ background: '#ef4444', color: 'white', fontSize: '10px', borderRadius: '10px', padding: '2px 6px', fontWeight: 'bold' }}>
+														{userNotifs}
+													</div>
+												)}
+											</div>
 											<p
 												style={{
 													color: "var(--text-muted)",

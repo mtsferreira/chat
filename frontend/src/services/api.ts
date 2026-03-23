@@ -54,14 +54,28 @@ api.interceptors.response.use(
 
 			try {
 				// Tenta renovar o access token com o refresh token (no cookie)
-				await api.post("/chat/user/refresh/")
+				const res = await axios.post(
+					"http://localhost:8000/chat/user/refresh/",
+					{},
+					{ 
+						withCredentials: true,
+						validateStatus: (status) => status < 500
+					}
+				)
+
+				if (res.status === 401 || res.status === 403) {
+					processQueue(new Error("Session expired"))
+					window.dispatchEvent(new CustomEvent("session-expired"))
+					return Promise.reject(new Error("Session expired"))
+				}
 
 				// Refresh funcionou — reprocessa a fila e reenvia a requisição original
 				processQueue(null)
 				return api(originalRequest)
 			} catch (refreshError: unknown) {
-				// Refresh falhou (token expirado/inválido) — desloga o usuário
+				// Refresh falhou por rede
 				processQueue(refreshError)
+
 
 				// Dispara evento global para que o contexto possa mostrar o popup
 				window.dispatchEvent(new CustomEvent("session-expired"))
